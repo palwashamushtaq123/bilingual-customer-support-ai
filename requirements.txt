@@ -1,0 +1,5 @@
+flask # Web framework for routing and serving the chatbot app
+groq # Client library to call Groq LLM APIs and handle key fallback
+python-dotenv # Loads API keys from .env into environment variables
+pytest # Runs automated tests for local checks and CI/CD
+gunicorn # Production WSGI server for Docker and deployment

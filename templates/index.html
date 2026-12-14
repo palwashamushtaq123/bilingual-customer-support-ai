@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResolveFlow AI • Enterprise Customer Support</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="brand-card">
+        <div class="brand-badge">
+          <span class="live-dot"></span> Support AI Online
+        </div>
+        <h2>ResolveFlow AI</h2>
+        <p>Bilingual Support • English & Roman Urdu</p>
+      </div>
+
+      <div class="nav-tabs">
+        <button type="button" class="nav-tab-btn active" id="tab-chat-btn">Customer Support Chat</button>
+        <button type="button" class="nav-tab-btn" id="tab-admin-btn">Company Feedback (SQL)</button>
+      </div>
+
+      <div class="ticket-panel">
+        <span class="panel-title">Active Support Session</span>
+        <div class="meta-item">
+          <span>Ticket ID</span>
+          <span class="ticket-pill" id="ticket-id-badge">{{ ticket_id }}</span>
+        </div>
+        <div class="meta-item">
+          <span>Messages</span>
+          <strong id="msg-count-badge">0</strong>
+        </div>
+        <div class="meta-item">
+          <span>SLA Target</span>
+          <strong style="color:#059669;">Instant (&lt; 3s)</strong>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label for="tone-select">Support Department</label>
+        <select id="tone-select" class="styled-select">
+          <option value="standard">General Customer Support</option>
+          <option value="technical">Technical Troubleshooting</option>
+          <option value="billing">Billing, Invoices & Plans</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="priority-select">Ticket Priority</label>
+        <select id="priority-select" class="styled-select">
+          <option value="normal">Normal Priority</option>
+          <option value="high">High Priority</option>
+          <option value="urgent">Urgent Issue</option>
+        </select>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" class="btn-outline" id="export-btn">Download Transcript (.TXT)</button>
+        <button type="button" class="btn-clear" id="clear-btn">Clear Chat & Reset</button>
+      </div>
+    </aside>
+
+    <section class="chat-main">
+      <header class="top-bar">
+        <div class="top-info">
+          <h1 id="header-title">ResolveFlow Enterprise Support</h1>
+          <span id="status-subtext">Ready • Type in English or Roman Urdu</span>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="btn-outline" id="top-toggle-tab-btn" style="width:auto;padding:7px 11px;">Company SQL Tab</button>
+          <button type="button" class="btn-escalate" id="escalate-btn">Escalate Ticket</button>
+          <button type="button" class="mobile-clear-btn" id="mobile-clear-btn">Clear Chat</button>
+        </div>
+      </header>
+
+      <div class="mobile-controls">
+        <select id="mobile-tone-select" class="styled-select" aria-label="Department">
+          <option value="standard">General Support</option>
+          <option value="technical">Tech Support</option>
+          <option value="billing">Billing & Plans</option>
+        </select>
+        <select id="mobile-priority-select" class="styled-select" aria-label="Priority">
+          <option value="normal">Normal</option>
+          <option value="high">High</option>
+          <option value="urgent">Urgent</option>
+        </select>
+      </div>
+
+      <!-- View 1: Customer Support Chat -->
+      <div id="chat-view" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+        <main class="chat-box" id="chat-box">
+          <div class="welcome-hub" id="welcome-hub">
+            <h2>Welcome to ResolveFlow Support</h2>
+            <p>Ask your question in <strong>English</strong> or <strong>Roman Urdu</strong>, or choose a quick support card below:</p>
+
+            <div class="topic-grid" id="topic-grid">
+              <button type="button" class="topic-card" data-prompt="Can you help me check my order status and invoice details?">
+                <span class="topic-tag tag-indigo">Orders & Billing</span>
+                <strong>Track Order & Invoice</strong>
+                <span>Check shipment status, receipts, or billing cycle</span>
+              </button>
+
+              <button type="button" class="topic-card" data-prompt="Mera account login nahi ho raha, password reset ya access mein help kar dein.">
+                <span class="topic-tag tag-emerald">Roman Urdu • Access</span>
+                <strong>Account & Login Help</strong>
+                <span>Login masla ya password recovery ki guide</span>
+              </button>
+
+              <button type="button" class="topic-card" data-prompt="We are experiencing slow dashboard loading and API timeout errors. How should we troubleshoot?">
+                <span class="topic-tag tag-sky">Tech Support</span>
+                <strong>Troubleshoot Technical Error</strong>
+                <span>Step-by-step diagnostics for app or API issues</span>
+              </button>
+
+              <button type="button" class="topic-card" data-prompt="Mujhe enterprise plans, SLA guarantee aur refund policy ki details chahiye.">
+                <span class="topic-tag tag-amber">Roman Urdu • Plans</span>
+                <strong>Enterprise SLA & Refunds</strong>
+                <span>Company packages, support tiers aur refund rules</span>
+              </button>
+            </div>
+          </div>
+        </main>
+
+        <form class="chat-form" id="chat-form">
+          <input
+            type="text"
+            id="message-input"
+            placeholder="Write in English or Roman Urdu (e.g., Mera order kab deliver hoga?)..."
+            autocomplete="off"
+          />
+          <button type="submit" id="send-btn">Send</button>
+        </form>
+      </div>
+
+      <!-- View 2: Company-Only SQL Feedback Tab -->
+      <div class="admin-panel" id="admin-view" style="display:none;">
+        <div class="admin-auth-box">
+          <input
+            type="password"
+            id="admin-key-input"
+            class="styled-input"
+            placeholder="Enter Company Admin Key..."
+          />
+          <button type="button" class="btn-primary" id="load-feedback-btn">Load SQL Feedback</button>
+          <span id="admin-msg" style="font-size:0.8rem;color:#64748b;"></span>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card">
+            <span>Total Feedback Rows</span>
+            <strong id="stat-total">0</strong>
+          </div>
+          <div class="stat-card">
+            <span>Helpful Replies</span>
+            <strong id="stat-helpful" style="color:#059669;">0</strong>
+          </div>
+          <div class="stat-card">
+            <span>Needs Work</span>
+            <strong id="stat-needs" style="color:#be123c;">0</strong>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="sql-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Ticket ID</th>
+                <th>Department</th>
+                <th>Priority</th>
+                <th>Feedback</th>
+                <th>Reply Preview</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="feedback-tbody">
+              <tr>
+                <td colspan="7" style="text-align:center;color:#64748b;">Enter Company Admin Key and click Load SQL Feedback.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const chatForm = document.getElementById("chat-form");
+    const messageInput = document.getElementById("message-input");
+    const sendBtn = document.getElementById("send-btn");
+    const chatBox = document.getElementById("chat-box");
+    const clearBtn = document.getElementById("clear-btn");
+    const mobileClearBtn = document.getElementById("mobile-clear-btn");
+    const exportBtn = document.getElementById("export-btn");
+    const escalateBtn = document.getElementById("escalate-btn");
+    const toneSelect = document.getElementById("tone-select");
+    const prioritySelect = document.getElementById("priority-select");
+    const mobileToneSelect = document.getElementById("mobile-tone-select");
+    const mobilePrioritySelect = document.getElementById("mobile-priority-select");
+    const statusSubtext = document.getElementById("status-subtext");
+    const headerTitle = document.getElementById("header-title");
+    const msgCountBadge = document.getElementById("msg-count-badge");
+    const ticketIdBadge = document.getElementById("ticket-id-badge");
+
+    const tabChatBtn = document.getElementById("tab-chat-btn");
+    const tabAdminBtn = document.getElementById("tab-admin-btn");
+    const topToggleTabBtn = document.getElementById("top-toggle-tab-btn");
+    const chatView = document.getElementById("chat-view");
+    const adminView = document.getElementById("admin-view");
+
+    const adminKeyInput = document.getElementById("admin-key-input");
+    const loadFeedbackBtn = document.getElementById("load-feedback-btn");
+    const adminMsg = document.getElementById("admin-msg");
+    const feedbackTbody = document.getElementById("feedback-tbody");
+
+    const transcript = [];
+    const initialWelcomeHTML = chatBox.innerHTML;
+    let activeTab = "chat";
+
+    function switchTab(targetTab) {
+      activeTab = targetTab;
+      if (targetTab === "admin") {
+        chatView.style.display = "none";
+        adminView.style.display = "flex";
+        tabAdminBtn.classList.add("active");
+        tabChatBtn.classList.remove("active");
+        headerTitle.textContent = "Company Feedback Console (SQL Table)";
+        topToggleTabBtn.textContent = "Back to Chat";
+      } else {
+        adminView.style.display = "none";
+        chatView.style.display = "flex";
+        tabChatBtn.classList.add("active");
+        tabAdminBtn.classList.remove("active");
+        headerTitle.textContent = "ResolveFlow Enterprise Support";
+        topToggleTabBtn.textContent = "Company SQL Tab";
+      }
+    }
+
+    tabChatBtn.addEventListener("click", () => switchTab("chat"));
+    tabAdminBtn.addEventListener("click", () => switchTab("admin"));
+    topToggleTabBtn.addEventListener("click", () => switchTab(activeTab === "chat" ? "admin" : "chat"));
+
+    toneSelect.addEventListener("change", () => {
+      mobileToneSelect.value = toneSelect.value;
+      updateStatus();
+    });
+    mobileToneSelect.addEventListener("change", () => {
+      toneSelect.value = mobileToneSelect.value;
+      updateStatus();
+    });
+    prioritySelect.addEventListener("change", () => {
+      mobilePrioritySelect.value = prioritySelect.value;
+      updateStatus();
+    });
+    mobilePrioritySelect.addEventListener("change", () => {
+      prioritySelect.value = mobilePrioritySelect.value;
+      updateStatus();
+    });
+
+    function updateStatus() {
+      const dept = toneSelect.options[toneSelect.selectedIndex].text;
+      const prio = prioritySelect.options[prioritySelect.selectedIndex].text;
+      statusSubtext.textContent = `${dept} • ${prio} • Bilingual (EN / Roman Urdu)`;
+      msgCountBadge.textContent = transcript.length;
+    }
+
+    function hideWelcome() {
+      const hub = document.getElementById("welcome-hub");
+      if (hub) hub.remove();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatBotText(rawText) {
+      let html = escapeHtml(rawText);
+      html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+      html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+      return html
+        .split(/\n{2,}/)
+        .map((block) => `<p>${block.replace(/\n/g, "<br>")}</p>`)
+        .join("");
+    }
+
+    async function sendFeedbackToDb(rating, replyText, upBtn, downBtn) {
+      try {
+        const res = await fetch("/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ticket_id: ticketIdBadge.textContent,
+            department: toneSelect.value,
+            priority: prioritySelect.value,
+            rating,
+            reply_preview: replyText
+          })
+        });
+        if (res.ok) {
+          upBtn.classList.toggle("voted", rating === "helpful");
+          downBtn.classList.toggle("voted", rating === "needs_work");
+        }
+      } catch (err) {
+        // Ignore transient network hiccup on rating click
+      }
+    }
+
+    function appendUserMessage(text) {
+      hideWelcome();
+      transcript.push({ sender: "You", text });
+      updateStatus();
+
+      const row = document.createElement("div");
+      row.className = "msg-row user";
+      row.innerHTML = `
+        <span class="msg-meta">You</span>
+        <div class="msg-bubble">${escapeHtml(text)}</div>
+      `;
+      chatBox.appendChild(row);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function appendBotMessage(rawText, isThinking = false) {
+      hideWelcome();
+      const row = document.createElement("div");
+      row.className = "msg-row bot";
+
+      const meta = document.createElement("span");
+      meta.className = "msg-meta";
+      meta.textContent = isThinking ? "ResolveFlow AI • Drafting response..." : "ResolveFlow AI";
+
+      const bubble = document.createElement("div");
+      bubble.className = "msg-bubble";
+      bubble.innerHTML = isThinking ? "<p>Analyzing your query...</p>" : formatBotText(rawText);
+
+      row.appendChild(meta);
+      row.appendChild(bubble);
+
+      if (!isThinking) {
+        transcript.push({ sender: "ResolveFlow AI", text: rawText });
+        updateStatus();
+
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "action-link";
+        copyBtn.textContent = "Copy";
+        copyBtn.addEventListener("click", () => {
+          navigator.clipboard?.writeText(rawText);
+          copyBtn.textContent = "Copied!";
+          setTimeout(() => (copyBtn.textContent = "Copy"), 1400);
+        });
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "action-link";
+        upBtn.textContent = "Helpful";
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "action-link";
+        downBtn.textContent = "Needs Work";
+
+        upBtn.addEventListener("click", () => sendFeedbackToDb("helpful", rawText, upBtn, downBtn));
+        downBtn.addEventListener("click", () => sendFeedbackToDb("needs_work", rawText, upBtn, downBtn));
+
+        actions.appendChild(copyBtn);
+        actions.appendChild(upBtn);
+        actions.appendChild(downBtn);
+        row.appendChild(actions);
+      }
+
+      chatBox.appendChild(row);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      return row;
+    }
+
+    function appendError(message) {
+      const errDiv = document.createElement("div");
+      errDiv.className = "error-banner";
+      errDiv.textContent = message;
+      chatBox.appendChild(errDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendMessage(text) {
+      if (!text.trim()) return;
+      appendUserMessage(text);
+      messageInput.value = "";
+      messageInput.focus();
+      sendBtn.disabled = true;
+
+      const thinkingRow = appendBotMessage("", true);
+
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: text,
+            tone: toneSelect.value,
+            priority: prioritySelect.value
+          })
+        });
+        const data = await res.json();
+        thinkingRow.remove();
+
+        if (!res.ok || data.error) {
+          appendError(data.error || "Unable to get response right now.");
+        } else {
+          appendBotMessage(data.reply, false);
+        }
+      } catch (err) {
+        thinkingRow.remove();
+        appendError("Network error while contacting the support assistant.");
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    loadFeedbackBtn.addEventListener("click", async () => {
+      const key = encodeURIComponent(adminKeyInput.value.trim());
+      adminMsg.textContent = "Loading SQL records...";
+      try {
+        const res = await fetch(`/admin/feedback?key=${key}`);
+        const data = await res.json();
+        if (!res.ok) {
+          adminMsg.textContent = data.error || "Access denied.";
+          return;
+        }
+        adminMsg.textContent = "Loaded from SQLite feedback table.";
+        document.getElementById("stat-total").textContent = data.summary.total;
+        document.getElementById("stat-helpful").textContent = data.summary.helpful;
+        document.getElementById("stat-needs").textContent = data.summary.needs_work;
+
+        if (!data.rows.length) {
+          feedbackTbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#64748b;">No feedback records yet.</td></tr>`;
+          return;
+        }
+
+        feedbackTbody.innerHTML = data.rows.map((r) => {
+          const badge = r.rating === "helpful"
+            ? `<span class="badge-helpful">Helpful</span>`
+            : `<span class="badge-needs">Needs Work</span>`;
+          return `
+            <tr>
+              <td>${escapeHtml(r.id)}</td>
+              <td><strong>${escapeHtml(r.ticket_id)}</strong></td>
+              <td>${escapeHtml(r.department)}</td>
+              <td>${escapeHtml(r.priority)}</td>
+              <td>${badge}</td>
+              <td>${escapeHtml(r.reply_preview)}</td>
+              <td>${escapeHtml(r.created_at)}</td>
+            </tr>
+          `;
+        }).join("");
+      } catch (err) {
+        adminMsg.textContent = "Error loading feedback.";
+      }
+    });
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendMessage(messageInput.value);
+    });
+
+    chatBox.addEventListener("click", (e) => {
+      const card = e.target.closest(".topic-card");
+      if (card) {
+        sendMessage(card.dataset.prompt);
+      }
+    });
+
+    escalateBtn.addEventListener("click", () => {
+      if (!transcript.length) return;
+      sendMessage(
+        "Please generate a structured human-agent escalation ticket summary (Ticket ID, Customer Issue, Key Details, and Recommended Next Action) based on our chat so far."
+      );
+    });
+
+    exportBtn.addEventListener("click", () => {
+      if (!transcript.length) return;
+      const header = `Ticket ID: ${ticketIdBadge.textContent}\nDepartment: ${toneSelect.value}\nPriority: ${prioritySelect.value}\n\n`;
+      const content = header + transcript
+        .map((item) => `[${item.sender}]\n${item.text}\n`)
+        .join("\n---\n\n");
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${ticketIdBadge.textContent}-transcript.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    async function handleClearChat() {
+      const res = await fetch("/reset", { method: "POST" });
+      const data = await res.json();
+      transcript.length = 0;
+      if (data.ticket_id) {
+        ticketIdBadge.textContent = data.ticket_id;
+      }
+      updateStatus();
+      chatBox.innerHTML = initialWelcomeHTML;
+    }
+
+    clearBtn.addEventListener("click", handleClearChat);
+    mobileClearBtn.addEventListener("click", handleClearChat);
+
+    updateStatus();
+  </script>
+</body>
+</html>
